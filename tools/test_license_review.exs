@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: CC0-1.0
 
 Code.require_file("license_review.exs", __DIR__)
+Code.require_file("toolchain_review.exs", __DIR__)
 ExUnit.start()
 
 defmodule ReleaseLicenseReviewTest do
@@ -255,5 +256,43 @@ defmodule ReleaseLicenseReviewTest do
       File.write!(Path.join(dest, "COPYING"), "tampered")
       assert_raise RuntimeError, fn -> Review.prepare_all(out, "repo", "tag", commit, opts) end
     end)
+  end
+  test "toolchain sources use resolved versions and pinned checksum metadata", %{tmp: tmp} do
+    alias ReleaseToolchainReview, as: Toolchain
+    readme = """
+    | GCC | 15.3.0 | `GPL-3.0-or-later` |
+    | binutils | 2.46.1 | `GPL-3.0-or-later` |
+    | Linux headers | 6.0.12 | `GPL-2.0-only WITH Linux-syscall-note` |
+    | glibc | 2.43 | `LGPL-2.1-or-later` |
+    """
+    config = """
+    CT_GCC_VERSION="15.3.0"
+    CT_BINUTILS_VERSION="2.46.1"
+    CT_LINUX_VERSION="6.0.12"
+    CT_GLIBC_VERSION="2.43"
+    CT_EXTRA_VERSION="1"
+    """
+    {components, extra} = Toolchain.components(readme, config)
+    assert length(components) == 4
+    assert extra == ["CT_EXTRA_VERSION"]
+    assert_raise RuntimeError, fn -> Toolchain.components(readme, String.replace(config, "15.3.0", "15.2.0")) end
+
+    source = Path.join(tmp, "gcc-15.3.0.tar.xz")
+    File.write!(source, "fixture")
+    digest = Review.digest!(source)
+    checksum = "sha256 gcc-15.3.0.tar.xz #{digest}\n"
+    spec = Toolchain.source_spec("gcc", "15.3.0", "GPL", checksum)
+    assert spec.url == "https://ftp.gnu.org/gnu/gcc/gcc-15.3.0/gcc-15.3.0.tar.xz"
+    assert spec.sha == digest
+    assert_raise RuntimeError, fn -> Toolchain.source_spec("gcc", "15.3.0", "GPL", checksum <> checksum) end
+    assert_raise RuntimeError, fn -> Toolchain.source_spec("gcc", "15.3.0", "GPL", "") end
+
+    dest = Path.join(tmp, "copy")
+    Toolchain.collect_source!(spec, dest, [tmp], fn _, _ -> flunk("unexpected download") end)
+    assert File.read!(dest) == "fixture"
+    Toolchain.collect_source!(spec, dest, [], fn _, file -> File.write!(file, "fixture") end)
+    assert_raise RuntimeError, fn ->
+      Toolchain.collect_source!(spec, dest, [], fn _, file -> File.write!(file, "corrupt") end)
+    end
   end
 end
