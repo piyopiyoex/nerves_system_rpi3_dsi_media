@@ -15,7 +15,7 @@ follows:
 ## v2.2.5-dsi-media.0
 
 * 上流 v2.2.5 を取り込み、Linux 6.18.65 のセキュリティ修正を反映。
-* Nerves 2 の container build と artifact checksum に対応。
+* Nerves 2 の container build に対応し、タグ CI での SHA256SUMS と Buildroot legal-info の生成・検証を維持。
 * Raspberry Pi 3 の DSI / DRM と FFmpeg / GStreamer の独自構成を維持。
 
 ## v2.2.5

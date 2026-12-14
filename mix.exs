@@ -43,7 +43,6 @@ defmodule NervesSystemRpi3.MixProject do
       artifact_sites: [
         {:github_releases, @github_repository}
       ],
-      artifact_checksum: true,
       build_runner_opts: build_runner_opts(),
       platform: Nerves.System.BR,
       platform_config: [
@@ -104,7 +103,9 @@ defmodule NervesSystemRpi3.MixProject do
 
   defp source_finger_print_files do
     [
+      "Config.in",
       "config/config.exs",
+      "external.mk",
       "fwup_include",
       "rootfs_overlay",
       "cmdline-a.txt",
@@ -122,13 +123,8 @@ defmodule NervesSystemRpi3.MixProject do
   end
 
   defp package_files do
-    checksum_files =
-      if File.regular?(Path.join(__DIR__, "checksum.exs")),
-        do: ["checksum.exs"],
-        else: []
-
     ["CHANGELOG.md", "LICENSES/*", "README.md", "REUSE.toml", "VERSION"] ++
-      checksum_files ++ source_finger_print_files()
+      source_finger_print_files()
   end
 
   defp build_runner_opts() do

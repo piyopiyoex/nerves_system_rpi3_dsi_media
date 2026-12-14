@@ -67,8 +67,11 @@ bootstrap_version := "1.17.4"
       exit 1
     fi
     test -n "{{system_app}}"
-    archive=$(env -u MIX_TARGET MIX_ENV=dev mix eval 'package = Nerves.BuildPlan.find_package(Nerves.build_plan(), :nerves_system_rpi3); IO.puts(hd(package.downloads).archive_path)')
-    test -s "$archive"
+    archive=$(env -u MIX_TARGET MIX_ENV=dev mix eval 'package = Nerves.BuildPlan.find_package(Nerves.build_plan(), :{{system_app}}); [download] = package.downloads; IO.puts("ARCHIVE_PATH=" <> download.archive_path)' | sed -n 's/^ARCHIVE_PATH=//p')
+    if [[ ! -s "$archive" ]]; then
+      printf 'System archive not found: %s\n' "$archive" >&2
+      exit 1
+    fi
     tar -tzf "$archive" >/dev/null
     cp "$archive" "$out/"
     (cd "$out" && sha256sum -- "$(basename "$archive")" > SHA256SUMS)
@@ -78,7 +81,11 @@ bootstrap_version := "1.17.4"
 @legal-info out="deploy/legal-info":
     #!/usr/bin/env bash
     set -euo pipefail
-    build_root=$(env -u MIX_TARGET MIX_ENV=dev mix eval 'IO.puts(Mix.Project.build_path())')
+    build_root=$(env -u MIX_TARGET MIX_ENV=dev mix eval 'IO.puts("BUILD_ROOT=" <> Mix.Project.build_path())' | sed -n 's/^BUILD_ROOT=//p')
+    if [[ ! -d "$build_root" ]]; then
+      printf 'Nerves build directory not found: %s\n' "$build_root" >&2
+      exit 1
+    fi
     legal_dir="$build_root/nerves/{{system_app}}/build/legal-info"
     if [[ ! -s "$legal_dir/manifest.csv" ]]; then
       echo "Buildroot legal-info not found for the current system: $legal_dir" >&2
@@ -101,10 +108,6 @@ bootstrap_version := "1.17.4"
 @clean:
     env -u MIX_TARGET MIX_ENV=dev mix nerves.artifact.clean "{{system_app}}"
 
-# GitHub source dependency 用の artifact checksum manifest を生成する。
-@checksum:
-    env -u MIX_TARGET MIX_ENV=dev mix nerves.artifact.checksum "{{system_app}}"
-
 # リリース補助の構文と動作を検証する（実際のタグや Release は作成しない）。
 @check-release:
     bash -n tools/release_github.sh
@@ -120,12 +123,10 @@ bootstrap_version := "1.17.4"
 
 # タグ作成前の状態を検査する（公開しない）。
 @release-check:
-    if [[ ! -s checksum.exs ]] || ! git ls-files --error-unmatch checksum.exs >/dev/null 2>&1; then echo "checksum.exs を生成して commit してください: just build && just checksum" >&2; exit 1; fi
     bash tools/release_github.sh check
 
 # 確認後にタグを push し、CI による draft Release 作成を開始する。
 @release-github:
-    if [[ ! -s checksum.exs ]] || ! git ls-files --error-unmatch checksum.exs >/dev/null 2>&1; then echo "checksum.exs を生成して commit してください: just build && just checksum" >&2; exit 1; fi
     bash tools/release_github.sh tag
 
 # タグ CI と Release の状態・asset を確認する（読み取り専用）。

@@ -44,8 +44,6 @@ jobs:
         run: |
           version=$(tr -d '\r\n' < VERSION)
           test "$GITHUB_REF_NAME" = "v$version"
-          git ls-files --error-unmatch checksum.exs
-          test -s checksum.exs
           bash tools/release_github.sh notes >/dev/null
           base=${version%%-dsi-media.*}
           branch="v${base%.*}"
@@ -82,15 +80,18 @@ jobs:
       - name: Validate source package
         run: just check-source
 
+      # 親ディレクトリ全体ではなく直下の項目を指定し、完成した独自版 archive を除外する。
       - name: Restore Nerves downloads
         id: downloads
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         continue-on-error: true
         with:
-          path: ~/.nerves/dl
-          key: nerves2-dl-ubuntu-24.04-${{ runner.arch }}-${{ hashFiles('mix.lock', 'nerves_defconfig', 'linux-*.defconfig', 'package/**', 'Config.in', 'external.mk') }}
+          path: |
+            ~/.nerves/dl/*
+            !~/.nerves/dl/nerves_system_rpi*-*-dsi-media.*
+          key: nerves2-source-dl-ubuntu-24.04-${{ runner.arch }}-${{ hashFiles('mix.lock', 'nerves_defconfig', 'linux-*.defconfig', 'package/**', 'Config.in', 'external.mk') }}
           restore-keys: |
-            nerves2-dl-ubuntu-24.04-${{ runner.arch }}-
+            nerves2-source-dl-ubuntu-24.04-${{ runner.arch }}-
 
       - name: Restore Nerves compiler cache
         id: compiler-cache
@@ -98,29 +99,27 @@ jobs:
         continue-on-error: true
         with:
           path: ${{ runner.temp }}/buildroot-ccache
-          key: nerves2-ccache-ubuntu-24.04-${{ runner.arch }}-${{ hashFiles('mix.lock', 'nerves_defconfig') }}-${{ github.sha }}
+          key: nerves2-ccache-ubuntu-24.04-${{ runner.arch }}-${{ hashFiles('mix.lock', 'nerves_defconfig', 'Config.in', 'external.mk') }}-${{ github.sha }}
           restore-keys: |
-            nerves2-ccache-ubuntu-24.04-${{ runner.arch }}-${{ hashFiles('mix.lock', 'nerves_defconfig') }}-
+            nerves2-ccache-ubuntu-24.04-${{ runner.arch }}-${{ hashFiles('mix.lock', 'nerves_defconfig', 'Config.in', 'external.mk') }}-
 
       - name: Build from source
         env:
+          NERVES_CONTAINER_TOOL: docker
           NERVES_CCACHE_DIR: ${{ runner.temp }}/buildroot-ccache
           NERVES_CCACHE_INITIAL_SETUP: "--max-size=1G"
         run: |
-          time just build
+          time script -e -c 'just build' -q /dev/null
           df -h
-
-      - name: Verify committed artifact checksum manifest
-        if: github.ref_type == 'tag' || hashFiles('checksum.exs') != ''
-        run: |
-          system_app=$(sed -n 's/^  @app :\([a-z0-9_]*\)$/\1/p' mix.exs)
-          env -u MIX_TARGET MIX_ENV=dev mix nerves.artifact.checksum "$system_app"
-          git diff --exit-code -- checksum.exs
 
       - name: Report compiler cache statistics
         run: |
           system_app=$(sed -n 's/^  @app :\([a-z0-9_]*\)$/\1/p' mix.exs)
-          build_root=$(env -u MIX_TARGET MIX_ENV=dev mix eval 'IO.puts(Mix.Project.build_path())')
+          build_root=$(env -u MIX_TARGET MIX_ENV=dev mix eval 'IO.puts("BUILD_ROOT=" <> Mix.Project.build_path())' | sed -n 's/^BUILD_ROOT=//p')
+          if [[ ! -d "$build_root" ]]; then
+            printf 'Nerves build directory not found: %s\n' "$build_root" >&2
+            exit 1
+          fi
           build_dir="$build_root/nerves/$system_app/build"
           ccache_dir="$RUNNER_TEMP/buildroot-ccache"
           test -x "$build_dir/host/bin/ccache"
@@ -161,7 +160,9 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         continue-on-error: true
         with:
-          path: ~/.nerves/dl
+          path: |
+            ~/.nerves/dl/*
+            !~/.nerves/dl/nerves_system_rpi*-*-dsi-media.*
           key: ${{ steps.downloads.outputs.cache-primary-key }}
 
       - name: Save Nerves compiler cache

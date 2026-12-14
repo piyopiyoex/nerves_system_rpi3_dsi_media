@@ -98,9 +98,9 @@ update は clean な保守ブランチ、origin の先端との一致、新し�
 
 [独自カスタマイズ一覧](nerves-system-customization-details.md) と更新前の差分を参照する。必要なら Buildroot の menuconfig 等で設定を再生成して確認する。fwup の生成方法は使用中の上流版に従う。
 
-v2.2.5 の build は `mix nerves.artifact.build` が提供する container task を使い、artifact archive は Nerves download directory に生成される。`just artifact` はその archive を portable release asset 用の出力先へコピーし、`just legal-info` は `_build` 内の artifact workspace からレビュー資料を収集する。compiler cache には `NERVES_CCACHE_DIR` を使う。CI は GitHub-hosted Ubuntu runner、標準 cache、独自の draft Release 手順を維持し、上流 workflow の Hex publish、AWS、Blacksmith は取り込まない。
+v2.2.5 の build は `mix nerves.artifact.build` が提供する container task を使い、artifact archive は Nerves download directory に生成される。`just artifact` はその archive を portable release asset 用の出力先へコピーし、`external.mk` で Buildroot の `system` target に `legal-info` を追加し、`just legal-info` は `_build` 内の artifact workspace からレビュー資料を収集する。compiler cache には `NERVES_CCACHE_DIR` を使う。CI は GitHub-hosted Ubuntu runner、標準 cache、独自の draft Release 手順を維持し、上流 workflow の Hex publish、AWS、Blacksmith は取り込まない。
 
-`artifact_checksum: true` を有効にするため、GitHub tag をアプリの dependency source として使うこの fork は、対象 archive から生成した `checksum.exs` も source commit に含める。`just build` と `just checksum` の後に checksum manifest を commit する。ブランチ CI は manifest と build 済み archive の一致を確認し、tag CI は manifest が存在し Git で追跡されていることを必須とする。Nerves 1 / 2 の利用側との互換性と実機動作は引き続き確認する。
+GitHub tag をアプリの dependency source として使うため、公式の Hex 配布向け `artifact_checksum: true` は有効にしない。タグ CI が生成した archive と SHA256SUMS を同じ release に置き、公開前に検証する。理由は [ADR 0004](adr/0004-keep-release-checksums-with-artifacts.md) を参照する。Nerves 1 / 2 の利用側との互換性と実機動作は引き続き確認する。
 
 ### 中止・再開
 
@@ -187,7 +187,7 @@ release-check は対象 commit の保守ブランチ push CI 成功を必須と�
 just release-verify-published
 ```
 
-現在の Nerves 1 形式の公開済み portable archive と SHA256SUMS を一時ディレクトリに取得し、タグの commit と一致する checkout か確認し、checksum と tar の読み取りを検証する。draft は対象外。Nerves 2 の配布形式に変更する際はこのコマンドも適合させる。
+公開済み portable archive と SHA256SUMS を `deploy/` 内の一時ディレクトリに取得し、タグの commit と一致する checkout か確認し、checksum と tar の読み取りを検証する。draft は対象外。Nerves 2 の新規キャッシュでの取得と firmware 構築は別途確認する。
 
 さらに新規のアプリ環境から正しい tag を指定して mix deps.get / mix firmware を実行し、意図せずシステムをソース構築していないかログを確認する。公開後に問題が見つかったら既知の正常版へアプリ依存を戻し、修正版を新しい custom revision で配布する。公開済みタグ・asset を上書きしない。
 
