@@ -145,10 +145,20 @@ bootstrap_version := "1.17.4"
 @release-review out="":
     bash tools/review_release.sh review "$1"
 
-# upstream を登録し、GitHub CLI の既定を fork に設定する（既存 URL は上書きしない）。
+# merge 設定を確認し、upstream と GitHub CLI の既定を設定する（既存 URL は上書きしない）。
 [group('upstream')]
 @upstream-setup:
     bash tools/upstream.sh setup
+
+# GitHub で merge commit のみ許可されていることを確認する（読み取り専用）。
+[group('upstream')]
+@upstream-check-merge-policy:
+    bash tools/upstream.sh check-merge-policy
+
+# 対象 fork の merge 設定を変更し、merge commit のみ許可する（管理権限が必要）。
+[group('upstream')]
+@upstream-enforce-merge-policy:
+    bash tools/upstream.sh enforce-merge-policy
 
 # GitHub の最新安定版を確認する（作業ツリーは変更しない）。
 [group('upstream')]

@@ -51,6 +51,18 @@ just upstream-check
 
 upstream-setup は Pi 3 / Pi 4 に対応する公式 remote を登録する。既存の upstream URL が異なる場合は停止する。origin が対象 fork と一致することを確認し、`gh repo set-default` で GitHub CLI の既定 repository を fork に設定する。`gh repo set-default --view` が Pi 3 では `piyopiyoex/nerves_system_rpi3_dsi_media`、Pi 4 では `piyopiyoex/nerves_system_rpi4_dsi_media` を表示することを確認する。設定に失敗した場合は停止する。GitHub 上の最新版は毎回変わるため、表示された tag を確認し、作業中に別の最新版へ勝手に変更しない。
 
+### GitHub の merge 設定
+
+両 fork はすべての PR を merge commit で取り込む。squash merge と rebase merge は GitHub の repository 設定で無効にする（[ADR 0002](adr/0002-track-upstream-release-tags.md)）。初回設定または設定の不一致がある場合に、管理権限を持つ maintainer が対象 fork の repository root で次を実行する。
+
+```sh
+just upstream-enforce-merge-policy
+just upstream-check-merge-policy
+just upstream-setup
+```
+
+`enforce` のみ GitHub の設定を変更する。Mix app と origin を確認し、対象 fork を明示して `gh repo edit` を実行する。既に設定が正しければ変更しない。`check` は読み取り専用であり、setup / update でも同じ検査を実施する。権限不足、API 障害、不一致があれば停止する。Pi 3 / Pi 4 の両 repository で個別に実施する。これは PR の merge や release を実行するコマンドではない。
+
 ## 3. 上流の変更点を調べる
 
 ```sh
@@ -152,7 +164,7 @@ gh pr create --repo piyopiyoex/nerves_system_rpi3_dsi_media \
 
 PR の作成では既定 repository に依存せず、必ず `--repo` で自分たちの fork を指定する。確認画面に `nerves-project/...` が表示された場合は中止する。公式 repository へ独自版の更新 PR を作成しない。
 
-PR には上流 tag と commit、変更の概要、独自差分、検証結果、未確認事項を記録する。レビューでは merge commit の履歴を維持する方法（GitHub の Create a merge commit 等）を選ぶ。上流取り込みを squash / rebase merge すると祖先関係が失われることがある。通常の独自変更 PR は squash してよい。
+PR には上流 tag と commit、変更の概要、独自差分、検証結果、未確認事項を記録する。すべての PR は GitHub の Create a merge commit で取り込む。merge 前に `just upstream-check-merge-policy` で設定を再確認し、CLI では対象 fork と `--merge` を明示する。上流取り込みを squash / rebase merge すると祖先関係が失われることがある。merge 後は保守ブランチで `just upstream-audit` を実行する。
 
 ### 検証チェックリスト（PR にコピーする）
 
@@ -201,7 +213,9 @@ just release-verify-published
 | コマンド | 役割 |
 | --- | --- |
 | just / just --list | コマンド一覧 |
-| just upstream-setup | upstream remote 登録と GitHub CLI の既定 repository 設定 |
+| just upstream-setup | merge 設定の検査、upstream remote 登録、GitHub CLI の既定 repository 設定 |
+| just upstream-check-merge-policy | GitHub の merge 設定を確認（読み取り専用） |
+| just upstream-enforce-merge-policy | 対象 fork を merge commit のみに設定（管理権限が必要） |
 | just upstream-check | 最新安定版確認 |
 | just upstream-diff TAG | 上流変更の確認 |
 | just upstream-update TAG | ローカル更新ブランチ作成・未コミット merge |
