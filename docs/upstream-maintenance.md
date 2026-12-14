@@ -8,6 +8,8 @@
 
 ## 1. 基本を理解する
 
+Git の履歴・merge・保守ブランチの考え方を初めて学ぶ場合は [Git 運用ガイド](git-workflow.md) を参照する。
+
 | 用語 | 意味 |
 | --- | --- |
 | upstream | 公式の Nerves システム。Linux、Buildroot、OTP、セキュリティ更新の供給元 |
