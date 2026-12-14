@@ -45,10 +45,11 @@ git switch v2.1
 git pull --ff-only
 just info
 just upstream-setup
+gh repo set-default --view
 just upstream-check
 ```
 
-upstream-setup は Pi 3 / Pi 4 に対応する公式 remote を登録する。既存の upstream URL が異なる場合は停止する。origin は fork のままにする。GitHub 上の最新版は毎回変わるため、表示された tag を確認し、作業中に別の最新版へ勝手に変更しない。
+upstream-setup は Pi 3 / Pi 4 に対応する公式 remote を登録する。既存の upstream URL が異なる場合は停止する。origin が対象 fork と一致することを確認し、`gh repo set-default` で GitHub CLI の既定 repository を fork に設定する。`gh repo set-default --view` が Pi 3 では `piyopiyoex/nerves_system_rpi3_dsi_media`、Pi 4 では `piyopiyoex/nerves_system_rpi4_dsi_media` を表示することを確認する。設定に失敗した場合は停止する。GitHub 上の最新版は毎回変わるため、表示された tag を確認し、作業中に別の最新版へ勝手に変更しない。
 
 ## 3. 上流の変更点を調べる
 
@@ -144,8 +145,12 @@ git add の山括弧は実際に確認したファイル名に置き換える。
 git push -u origin v2.2
 
 git push -u origin update-upstream-v2.2.5
-gh pr create --base v2.2 --head update-upstream-v2.2.5 --title "Update to upstream v2.2.5"
+# Pi 3 の例。Pi 4 では repository 名を nerves_system_rpi4_dsi_media に変更する。
+gh pr create --repo piyopiyoex/nerves_system_rpi3_dsi_media \
+    --base v2.2 --head update-upstream-v2.2.5 --title "Update to upstream v2.2.5"
 ```
+
+PR の作成では既定 repository に依存せず、必ず `--repo` で自分たちの fork を指定する。確認画面に `nerves-project/...` が表示された場合は中止する。公式 repository へ独自版の更新 PR を作成しない。
 
 PR には上流 tag と commit、変更の概要、独自差分、検証結果、未確認事項を記録する。レビューでは merge commit の履歴を維持する方法（GitHub の Create a merge commit 等）を選ぶ。上流取り込みを squash / rebase merge すると祖先関係が失われることがある。通常の独自変更 PR は squash してよい。
 
@@ -196,7 +201,7 @@ just release-verify-published
 | コマンド | 役割 |
 | --- | --- |
 | just / just --list | コマンド一覧 |
-| just upstream-setup | upstream remote 登録 |
+| just upstream-setup | upstream remote 登録と GitHub CLI の既定 repository 設定 |
 | just upstream-check | 最新安定版確認 |
 | just upstream-diff TAG | 上流変更の確認 |
 | just upstream-update TAG | ローカル更新ブランチ作成・未コミット merge |

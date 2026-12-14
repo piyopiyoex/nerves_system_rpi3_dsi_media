@@ -37,12 +37,16 @@ newer() {
     [[ "$1" != "$2" && "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -n 1)" == "$2" ]]
 }
 if [[ "$mode" == setup ]]; then
+    check_url "$(git config --get-all remote.origin.url)" "$repo"
     if git remote | grep -Fxq upstream; then
         check_upstream
     else
         git remote add upstream "https://github.com/$upstream.git"
     fi
-    printf 'upstream: %s\n' "$(git config --get remote.upstream.url)"
+    # fork 内の PR が公式 repository に向かわないようにする。
+    gh repo set-default "$repo" || fail "GitHub CLI の既定 repository を設定できません"
+    [[ "$(gh repo set-default --view)" == "$repo" ]] || fail "GitHub CLI の既定 repository が $repo と一致しません"
+    printf 'upstream: %s\nGitHub CLI default: %s\n' "$(git config --get remote.upstream.url)" "$repo"
     exit 0
 fi
 check_upstream

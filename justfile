@@ -145,7 +145,7 @@ bootstrap_version := "1.17.4"
 @release-review out="":
     bash tools/review_release.sh review "$1"
 
-# 上流リポジトリを upstream として登録する（既存 URL は上書きしない）。
+# upstream を登録し、GitHub CLI の既定を fork に設定する（既存 URL は上書きしない）。
 [group('upstream')]
 @upstream-setup:
     bash tools/upstream.sh setup

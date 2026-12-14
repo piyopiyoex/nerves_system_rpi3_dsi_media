@@ -13,6 +13,15 @@ export GIT_EDITOR=true
 mkdir "$tmp/bin"
 cat > "$tmp/bin/gh" <<'MOCK'
 #!/usr/bin/env bash
+if [[ "$1 $2" == "repo set-default" ]]; then
+    [[ $# -eq 3 && "${MOCK_DEFAULT_FAIL:-0}" == 0 ]] || exit 1
+    if [[ "$3" == --view ]]; then
+        git config --local --get test.gh-default
+    else
+        git config --local test.gh-default "$3"
+    fi
+    exit
+fi
 case "$2" in
     */releases/latest) printf 'v2.2.5\n' ;;
     */releases/tags/*) printf '%s\n' "${MOCK_STABLE:-true}" ;;
@@ -47,8 +56,18 @@ git commit -qm custom
 git push -q -u origin v2.1
 head=$(git rev-parse HEAD)
 expect_fail() { if "$@" >"$tmp/out" 2>&1; then echo "Expected failure: $*" >&2; exit 1; fi; }
+# gh の既定が公式 repository でも fork へ修正する。
+git config --local test.gh-default nerves-project/nerves_system_rpi3
 bash "$helper" setup
+[[ "$(gh repo set-default --view)" == piyopiyoex/nerves_system_rpi3_dsi_media ]]
 bash "$helper" setup
+[[ "$(gh repo set-default --view)" == piyopiyoex/nerves_system_rpi3_dsi_media ]]
+# origin が異なる場合や gh の設定に失敗した場合は成功扱いにしない。
+git remote set-url origin https://github.com/invalid/invalid
+expect_fail bash "$helper" setup
+[[ "$(gh repo set-default --view)" == piyopiyoex/nerves_system_rpi3_dsi_media ]]
+git remote set-url origin https://github.com/piyopiyoex/nerves_system_rpi3_dsi_media.git
+MOCK_DEFAULT_FAIL=1 expect_fail bash "$helper" setup
 bash "$helper" check | grep -F 'v2.2.5'
 bash "$helper" diff v2.2.5 >"$tmp/diff"
 grep -F 'upstream update' "$tmp/diff"
