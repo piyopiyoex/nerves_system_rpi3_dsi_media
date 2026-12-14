@@ -12,8 +12,9 @@ on:
   workflow_dispatch:
 
 env:
-  OTP_VERSION: "29.0.2"
-  ELIXIR_VERSION: "1.19.5-otp-29"
+  OTP_VERSION: "29.1.3"
+  ELIXIR_VERSION: "1.20.5-otp-29"
+  NERVES_BOOTSTRAP_VERSION: "1.17.4"
 
 permissions:
   contents: read
@@ -43,6 +44,8 @@ jobs:
         run: |
           version=$(tr -d '\r\n' < VERSION)
           test "$GITHUB_REF_NAME" = "v$version"
+          git ls-files --error-unmatch checksum.exs
+          test -s checksum.exs
           bash tools/release_github.sh notes >/dev/null
           base=${version%%-dsi-media.*}
           branch="v${base%.*}"
@@ -79,45 +82,51 @@ jobs:
       - name: Validate source package
         run: just check-source
 
-      - name: Restore Buildroot downloads
+      - name: Restore Nerves downloads
         id: downloads
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         continue-on-error: true
         with:
           path: ~/.nerves/dl
-          key: nerves1-dl-ubuntu-24.04-${{ runner.arch }}-${{ hashFiles('mix.lock', 'nerves_defconfig', 'linux-*.defconfig', 'package/**', 'Config.in', 'external.mk') }}
+          key: nerves2-dl-ubuntu-24.04-${{ runner.arch }}-${{ hashFiles('mix.lock', 'nerves_defconfig', 'linux-*.defconfig', 'package/**', 'Config.in', 'external.mk') }}
           restore-keys: |
-            nerves1-dl-ubuntu-24.04-${{ runner.arch }}-
+            nerves2-dl-ubuntu-24.04-${{ runner.arch }}-
 
-      - name: Restore Buildroot compiler cache
+      - name: Restore Nerves compiler cache
         id: compiler-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         continue-on-error: true
         with:
-          path: ~/.buildroot-ccache
-          key: nerves1-ccache-ubuntu-24.04-${{ runner.arch }}-${{ hashFiles('mix.lock', 'nerves_defconfig') }}-${{ github.sha }}
+          path: ${{ runner.temp }}/buildroot-ccache
+          key: nerves2-ccache-ubuntu-24.04-${{ runner.arch }}-${{ hashFiles('mix.lock', 'nerves_defconfig') }}-${{ github.sha }}
           restore-keys: |
-            nerves1-ccache-ubuntu-24.04-${{ runner.arch }}-${{ hashFiles('mix.lock', 'nerves_defconfig') }}-
+            nerves2-ccache-ubuntu-24.04-${{ runner.arch }}-${{ hashFiles('mix.lock', 'nerves_defconfig') }}-
 
       - name: Build from source
         env:
-          BR2_CCACHE: "y"
-          BR2_CCACHE_INITIAL_SETUP: "--max-size=1G"
+          NERVES_CCACHE_DIR: ${{ runner.temp }}/buildroot-ccache
+          NERVES_CCACHE_INITIAL_SETUP: "--max-size=1G"
         run: |
-          export BR2_CCACHE_DIR="$HOME/.buildroot-ccache"
           time just build
-          test -d .nerves/artifacts
           df -h
+
+      - name: Verify committed artifact checksum manifest
+        if: github.ref_type == 'tag' || hashFiles('checksum.exs') != ''
+        run: |
+          system_app=$(sed -n 's/^  @app :\([a-z0-9_]*\)$/\1/p' mix.exs)
+          env -u MIX_TARGET MIX_ENV=dev mix nerves.artifact.checksum "$system_app"
+          git diff --exit-code -- checksum.exs
 
       - name: Report compiler cache statistics
         run: |
           system_app=$(sed -n 's/^  @app :\([a-z0-9_]*\)$/\1/p' mix.exs)
-          details=$(env -u MIX_TARGET MIX_ENV=dev mix nerves.artifact.details "$system_app")
-          build_dir=$(printf '%s\n' "$details" | sed -n 's/^Build Path:[[:space:]]*//p')
-          test -n "$build_dir"
-          test -d "$HOME/.buildroot-ccache"
-          CCACHE_DIR="$HOME/.buildroot-ccache" "$build_dir/host/bin/ccache" --show-stats
-          du -sh "$HOME/.buildroot-ccache" "$HOME/.nerves/dl"
+          build_root=$(env -u MIX_TARGET MIX_ENV=dev mix eval 'IO.puts(Mix.Project.build_path())')
+          build_dir="$build_root/nerves/$system_app/build"
+          ccache_dir="$RUNNER_TEMP/buildroot-ccache"
+          test -x "$build_dir/host/bin/ccache"
+          test -d "$ccache_dir"
+          CCACHE_DIR="$ccache_dir" "$build_dir/host/bin/ccache" --show-stats
+          du -sh "$ccache_dir" "$HOME/.nerves/dl"
 
       - name: Lint system configuration
         run: just lint
@@ -147,7 +156,7 @@ jobs:
           retention-days: 14
 
       # PR caches are scoped to their merge ref by GitHub. Tag builds only restore.
-      - name: Save Buildroot downloads
+      - name: Save Nerves downloads
         if: success() && github.ref_type != 'tag' && steps.downloads.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         continue-on-error: true
@@ -155,12 +164,12 @@ jobs:
           path: ~/.nerves/dl
           key: ${{ steps.downloads.outputs.cache-primary-key }}
 
-      - name: Save Buildroot compiler cache
+      - name: Save Nerves compiler cache
         if: success() && github.ref_type != 'tag' && steps.compiler-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         continue-on-error: true
         with:
-          path: ~/.buildroot-ccache
+          path: ${{ runner.temp }}/buildroot-ccache
           key: ${{ steps.compiler-cache.outputs.cache-primary-key }}
 
       - name: Report disk space

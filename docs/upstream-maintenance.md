@@ -4,7 +4,7 @@
 
 公式 Nerves システム（upstream）に追従しながら、Pi 3 / Pi 4 の独自表示・映像機能を維持する。初めて担当する人でも同じ順序で作業できるようにする。作業は 1 リポジトリずつ行い、結果をもう一方でも確認する。
 
-この手順は既存の Nerves 1 ベースの配布基盤を出発点とする。新しい上流でビルド API が変わった場合は、更新 PR 内で just / CI / 配布処理を適合させる。v2.2.5 への実際の移行は未実施である。
+この手順は v2.2.5 で導入された Nerves 2 の build API に合わせ、just / CI / 配布処理を更新している。依存の compile 確認は済んでいるが、Buildroot の container build、CI、Nerves 1 / 2 の利用側、実機での検証は別途必要。
 
 ## 1. 基本を理解する
 
@@ -98,7 +98,9 @@ update は clean な保守ブランチ、origin の先端との一致、新し�
 
 [独自カスタマイズ一覧](nerves-system-customization-details.md) と更新前の差分を参照する。必要なら Buildroot の menuconfig 等で設定を再生成して確認する。fwup の生成方法は使用中の上流版に従う。
 
-特に v2.2.5 では Nerves 2 対応、artifact checksum、source fingerprint、config/config.exs、ビルド・配布コマンドが変わる。現在の Nerves 1 用 just artifact / legal-info / release-verify-published がそのまま使えるとは限らない。上流の CI と共有 action を確認し、Hex 公開や AWS / Blacksmith への依存は追加せずに適合させる。Nerves 1 / 2 の利用側との互換性も確認する。
+v2.2.5 の build は `mix nerves.artifact.build` が提供する container task を使い、artifact archive は Nerves download directory に生成される。`just artifact` はその archive を portable release asset 用の出力先へコピーし、`just legal-info` は `_build` 内の artifact workspace からレビュー資料を収集する。compiler cache には `NERVES_CCACHE_DIR` を使う。CI は GitHub-hosted Ubuntu runner、標準 cache、独自の draft Release 手順を維持し、上流 workflow の Hex publish、AWS、Blacksmith は取り込まない。
+
+`artifact_checksum: true` を有効にするため、GitHub tag をアプリの dependency source として使うこの fork は、対象 archive から生成した `checksum.exs` も source commit に含める。`just build` と `just checksum` の後に checksum manifest を commit する。ブランチ CI は manifest と build 済み archive の一致を確認し、tag CI は manifest が存在し Git で追跡されていることを必須とする。Nerves 1 / 2 の利用側との互換性と実機動作は引き続き確認する。
 
 ### 中止・再開
 
@@ -205,7 +207,7 @@ just release-verify-published
 | just release-github | 確認後にタグ push |
 | just release-review [保存先] | draft の asset 取得・検証とレビュー資料の作成 |
 | just release-verify [保存先] | 取得済み asset の検証 |
-| just release-verify-published | 公開済み Nerves 1 artifact の取得・検証 |
+| just release-verify-published | 公開済み portable artifact の取得・検証 |
 
 ## 参考
 
