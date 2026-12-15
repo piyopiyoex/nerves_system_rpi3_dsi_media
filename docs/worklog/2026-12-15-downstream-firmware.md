@@ -25,6 +25,8 @@ Buildroot legal-info archive は生成されたが、次の警告が出た。配
 
 `nerves-mn30.local` に SSH/IEx 接続し、Nerves 1 系 firmware を OTA で partition A に書き込んだ。再起動後は `Valid (A)`、firmware UUID `c34bdabe-84c0-5617-fcf5-51f13d76ac0b`、Linux `6.18.65`、OTP `29`。motd と IEx 接続で eth0 `192.168.10.103/24`、wlan0 `192.168.10.104/24` を確認した。
 
+2026-12-15 07:28 JST に共有された SSH/IEx の状態表示でも、RPi3 `arm` 上で `sample_app 0.1.0` が起動し、firmware `Valid (A)`、40 applications started、eth0 `192.168.10.103/24`、wlan0 `192.168.10.104/24` を報告している。IEx の表示は Elixir `1.20.0`。これにより実機の起動、SSH/IEx 接続、有線・無線ネットワークを確認した。画面の直接目視や物理タッチ event を示す記録ではない。
+
 KMS overlay 適用後の確認結果:
 
 - `/dev/fb0` が存在し、仮想解像度は `800x480`。
