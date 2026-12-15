@@ -37,7 +37,7 @@ overlays/vc4-kms-dsi-ili9881-7inch.dtbo
 
 これにより、`config.txt` で使用する表示装置に対応した overlay を指定できる。
 
-複数の overlay files を含めているが、実際に有効になる表示装置は `config.txt` で指定した overlay によって決まる。
+複数の overlay files を含める。既定の `config.txt` は `vc4-kms-v3d` と `vc4-kms-dsi-7inch` を有効にし、公式 7 インチ DSI パネル、タッチ入力、DRM/KMS を起動する。`vc4-kms-dsi-7inch` がタッチ overlay も設定するため、旧 `rpi-ft5406` overlay は併用しない。別の表示装置を使う場合は `config.txt` の overlay を変更する。
 
 ## kernel 設定
 
