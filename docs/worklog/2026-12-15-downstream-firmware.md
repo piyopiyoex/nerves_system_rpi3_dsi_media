@@ -68,9 +68,19 @@ capture は Pi 上の FFmpeg `fbdev` input で取得した 800×480 PNG。保存
 | `moving-icons-v2.2.5.png` | `ef4c0647864c35848fd094a21e13257ef4fd67b230b7bbd0987182631e6eae88` |
 | `basic-ops-v2.2.5.png` | `b41c45cc3d5c885986debe4d540b5a5dd3edf7a105337c0c1d7338032e3f7257` |
 
-比較で再現した差は framebuffer image に含まれ、同一 app code でも旧版では正常、新版では異常となる。System 更新で framebuffer が 32-bit BGRA から 16-bit RGB565 に変わり、MovingIcons は LovyanGFX の 32-bit BGRA 専用 blit 条件を満たさず `pushSprite` fallback を使う。過去の LovyanGFX 調査記録でもこの fallback は未検証だった。従って原因は新 system の framebuffer format 変更が trigger となり、MovingIcons の fallback 経路に現れる system/app の互換性問題と判断する。BasicOps が同じ framebuffer で正常なため、framebuffer 全体の channel 順序異常とは考えにくい。RGB565 の fallback 内でどの変換段階が色を崩すかは LovyanGFX 側の追加調査が必要。
+比較で再現した差は framebuffer image に含まれ、同一 app code でも旧版では正常、新版では異常となる。System 更新で framebuffer が 32-bit BGRA から 16-bit RGB565 に変わり、MovingIcons は LovyanGFX の 32-bit BGRA 専用 blit 条件を満たさず `pushSprite` fallback を使う。過去の LovyanGFX 調査記録でもこの fallback は未検証だった。従って原因は新 system の framebuffer format 変更が trigger となり、MovingIcons の fallback 経路に現れる system/app の互換性問題と判断した。BasicOps が同じ framebuffer で正常なため、framebuffer 全体の channel 順序異常とは考えにくい。fallback 内の色変換段階は特定せず、後述の LovyanGFX 側修正で対応した。
 
-比較用の old firmware は UUID `570c1bbc-6d47-5098-ef0d-72e631324497`、SHA256 `62aacc4cb708ebb88e08a36fe5ee5f7b7df69c2db164256411c1b40b8e68fe21`。検証後、Pi は UUID `c34bdabe-84c0-5617-fcf5-51f13d76ac0b`、v2.2.5 system、16 bpp framebuffer に戻した。Nerves System / LovyanGFX の実装変更は行っていない。色問題の修正、回帰検査、RTSP 表示は未完了。
+比較用の old firmware は UUID `570c1bbc-6d47-5098-ef0d-72e631324497`、SHA256 `62aacc4cb708ebb88e08a36fe5ee5f7b7df69c2db164256411c1b40b8e68fe21`。比較当時、Pi は UUID `c34bdabe-84c0-5617-fcf5-51f13d76ac0b` の v2.2.5 system に戻した。色修正後の確認を次節に記録する。
+
+## RGB565 framebuffer 修正後の確認
+
+LovyanGFX Elixir の MovingIcons が 16-bit RGB565 direct framebuffer に対して sprite の画素を row stride に沿って明示的に書き込むよう修正した。標準 RGB565 bitfield、framebuffer geometry、stride、offset、mapping 境界を確認して対応経路を選択する。修正内容と回帰検査の詳細は同リポジトリの `docs/worklog/20261215-movingicons-rgb565-colorfix.md` に記録した。
+
+Host の native test suite は 68 passed、4 excluded（`:framebuffer` / `:target`）。修正済み NIF を含む Nerves 1.15.2 firmware はローカル portable artifact `nerves_system_rpi3-portable-2.2.5-dsi-media.0-7194E6F.tar.gz` から構築した。firmware は 54 MiB、UUID `662236c9-550a-5b53-e049-80e5a58c20b7`、SHA256 `46a97199927f513fb0b26aefd8cb6a6f3321424c7c4e1470f7101c2a6b106f42`。LovyanGFX の firmware build source と作業 checkout の変更3ファイルが一致することを `cmp` で確認した。
+
+OTA は inactive partition B に成功し、起動後に同じ firmware UUID、OTP 29、Elixir 1.20.3 を確認した。`/dev/fb0` は 800×480、16 bpp、stride 1600 bytes。FFmpeg fbdev は `rgb565le` として認識した。MovingIcons の framebuffer capture では黒背景と彩度のある赤・黄・青のアイコンを確認し、利用者も実機画面上で色が正常と確認した。capture は `_build/downstream-validation/captures/moving-icons-rgb565-colorfix-662236c9.png` に保存した（SHA256 `54e2be42fda83740c2eae9f78721674727b9de742cb0700e1fbcd80cb107539d`）。
+
+この検証は LovyanGFX のローカル未コミット修正を含む firmware で行った。RTSP の実映像表示は未確認。
 
 ## メディア確認
 
