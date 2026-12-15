@@ -33,9 +33,12 @@ KMS overlay 適用後の確認結果:
 - `modetest -M vc4 -c` が Broadcom VC4 device を開き、DSI-1 `connected`、`800x480`、60.03 Hz、DPMS On、link-status Good を報告。HDMI-A-1 は未接続。
 - `/proc/bus/input/devices` に `10-0038 generic ft5x06 (79)` touchscreen と `event1` が現れた。
 - `/sys/class/backlight/rpi_backlight/brightness` と `actual_brightness` はどちらも `255`。
+- FFmpeg `fbdev` input で `/dev/fb0` の画面を capture し、800×480 の RGB565 palette、geometry、text、animated sprite の描画内容を確認した。画像は `_build/downstream-validation/kms-frame.png`。
 - OTP 上で `SampleApp.basic_ops/0`、`SampleApp.moving_icons/0`、`SampleApp.api_demo/0`、`SampleApp.stop/0` は全て `:ok` を返した。
+- `SampleApp.visual_check/1` で rotation 0〜7、sprite color depth 1/2/4/8/16/24 bit、transform の各ページを実行し、全て `:ok` を返した。
+- `SampleApp.tap(560, 430)` で MovingIcons に切り替え、`SampleApp.tap(400, 240)` で BasicOps に戻るアプリ側 handler は `:ok` を返した。これは IEx からの擬似 tap で、touchscreen の物理 event 確認ではない。
 
-目視での表示確認と実際のタッチ操作による event 確認は未実施。connector の接続・mode、backlight、input device の検出は、それらの実動作を目視・操作確認した結果とは区別する。
+framebuffer capture には期待する画像が描画されている。LCD panel 自体の点灯を直接目視した確認と、実際のタッチ操作による event 確認は未実施。connector の接続・mode、backlight、input device の検出は、タッチ操作を確認した結果とは区別する。
 
 ## メディア確認
 
