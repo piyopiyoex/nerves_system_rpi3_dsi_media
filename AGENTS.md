@@ -40,7 +40,7 @@ SPDX-License-Identifier: CC-BY-4.0
 - Conventional Commits の `feat:`、`fix:`、`docs:`、`chore:` や `feat(scope):` などの接頭辞は使用しないでください。
 - 上流と同様、特定のコンポーネントの更新では `linux: bump to ...` や `nerves_system_br: bump to ...` の形式を使用できます。リリース用コミットも上流の版名に合わせた形式を使用できます。
 - 必要に応じてコミット本文を英語で記述し、変更理由・制約・互換性への影響を説明してください。件名と本文の間は空行にしてください。
-- squash merge 時も同じ規約に従い、PR のタイトルをコミット件名として利用できるようにしてください。
+- この fork の PR はすべて merge commit で取り込んでください。GitHub の squash merge / rebase merge は使用しません。未公開の独自作業コミットは上流との祖先関係を損なわない範囲で整理できます。
 
 例:
 
@@ -52,6 +52,8 @@ SPDX-License-Identifier: CC-BY-4.0
 - `v2.1.0-dsi-media.1 release`
 
 ## GitHub Issue・PR の本文
+
+- fork 内の PR を作成するときは `gh pr create --repo piyopiyoex/<対象リポジトリ>` のように対象を明示してください。GitHub CLI の既定 repository や upstream の自動選択に依存しないでください。merge 時も `gh pr merge --repo piyopiyoex/<対象リポジトリ> --merge` のように対象と方式を明示してください。
 
 - 原則として日本語で、目的、変更内容、検証結果を簡潔に記述してください。上流に直接提出する場合は提出先の言語・テンプレートに従ってください。
 - 検証のチェック項目は、実際に確認した結果に基づいて更新してください。未検証の項目は未完了のまま残し、必要に応じて CI の URL、対象 commit、実機・環境を示してください。
