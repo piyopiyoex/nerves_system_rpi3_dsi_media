@@ -74,9 +74,9 @@ Linux の build workspace は `_build`、大きなレビュー資料は `deploy/
 1. VERSION の上流 major.minor に対応する保守ブランチ（例: `v2.2`）への PR で CI の source package、Buildroot、lint、portable artifact、legal-info の結果を確認する。
 2. 保守ブランチへの push CI が成功した commit に、`VERSION` と `CHANGELOG.md` の版に対応する `v2.2.5-dsi-media.0` のようなタグを作成する。
 3. タグ push の CI は REUSE、タグの保守ブランチへの到達可能性、同じ実行で生成した portable archive と SHA256SUMS、Buildroot legal-info と legal-info.SHA256SUMS を検証して draft GitHub Release を作成する。自動公開しない。タグはマージ済みの対象 commit に付与する。
-4. draft に保存された Buildroot の legal-info（CI artifact の保持期間は 14 日間）を確認し、manifest、ライセンス、対応ソースの収録漏れ・警告、パッチとビルド手順を確認する。必要な対応ソース・ライセンスを同じ release または継続的に取得できる適切な配布先に置く。Buildroot が生成する情報だけで十分とは限らない。各 asset が 2 GiB 未満でない場合は CI が停止する。検証可能な別の配布方法を用意し、公開前に対応ソースの配布条件を満たす。draft の legal-info には再配布できない内容が含まれる可能性があるため、必要に応じて公開前に除外・代替する。レビューが完了するまでは公開しない。
-5. archive を実際のアプリの新規キャッシュで取得・構築し、実機起動、DSI/media の対象機能、必要に応じ OTA を確認する。draft の archive をテストする場合はローカル展開して `NERVES_SYSTEM` の参照先を設定するか、Nerves の artifact cache に正しい名前で配置する。
-6. 実機と対応ソースのレビューを記録し、maintainer が draft を手動公開する。公開後、新規の環境で自動取得を確認する。
+4. draft の legal-info と manifest を確認し、fork 固有の変更に関係する警告・license notice を記録する。legal-info の不足警告だけで追加 source asset を要求せず、official Nerves release と同じ標準資産・配布手順を使う。具体的に適用される配布制限や必須条件が確認された場合は該当箇所を解決する。各 asset は 2 GiB 未満であること。
+5. portable archive をアプリの新規 cache から取得して firmware を構築する。利用可能な hardware で起動と対象機能を確認し、未実施の実機項目は release note または worklog に明記する。draft archive を試す場合はローカル展開して `NERVES_SYSTEM` を設定するか、Nerves artifact cache に正しい名前で配置する。
+6. CI、checksum、下流検証、未確認項目を記録し、maintainer が draft を手動公開する。公開後、新規環境で自動取得を確認する。
 
 タグ作成には GitHub CLI（`gh auth login` 済み）を準備し、マージ済みの保守ブランチ（VERSION から自動判定。例: `v2.2`）で、ブランチ push の CI 成功後に次を実行する。
 
@@ -92,7 +92,7 @@ VERSION と CHANGELOG、対象 origin、clean な作業ツリー、リモート�
 
 ## draft Release のレビュー
 
-ライセンス・対応ソースの確認は [配布前チェック](license-compliance.md) に従う。独自のライセンス判定・ソース収集ツールは維持しない（[ADR 0003](adr/0003-keep-release-tooling-simple.md)）。
+標準 legal-info の確認は [配布前チェック](license-compliance.md) に従う。独自のライセンス判定・ソース収集ツールや、上流より厳しい包括的な公開ゲートは設けない（[ADR 0003](adr/0003-keep-release-tooling-simple.md)）。
 
 タグ CI の成功後に次を実行する。GitHub CLI の認証が必要で、タグや Release の変更は行わない。
 
@@ -103,7 +103,7 @@ just release-review
 
 既定の保存先は Git 管理外の `deploy/release-review/v<VERSION>/`。既に取得済みの asset があれば `just release-review /path/to/downloads` のように指定できる。既存ファイルは上書きせず、GitHub の asset digest と CI が生成した checksum manifest を確認する。不一致の場合は停止するため、原因を確認してから該当ファイルを手動で削除・再取得する。
 
-`review.txt` に Buildroot の README、manifest.csv、host-manifest.csv とメディア関連設定をまとめる。必要に応じて archive 内のライセンス、ソース、パッチを個別に確認する。このレポートは確認用であり、ライセンス承認を自動化するものではない。追加 asset も別途確認し、レビュー完了後に maintainer が GitHub の draft Release を手動公開する。
+`review.txt` に Buildroot の README、manifest.csv、host-manifest.csv とメディア関連設定をまとめる。必要に応じて fork 固有の package、ライセンス表示、設定差分を確認する。このレポートは確認用であり、ライセンス適合を自動判定したり、上流 release にない追加 asset を要求したりしない。CI と配布物の整合性を確認後、maintainer が GitHub の draft Release を手動公開する。
 
 ## アプリから利用
 

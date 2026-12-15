@@ -15,11 +15,12 @@
 
 - 公式 Nerves の設定・依存・構築・配布方法を可能な限り利用する。
 - フルビルド、REUSE、cache、artifact checksum（[ADR 0004](0004-keep-release-checksums-with-artifacts.md)）、draft Release、標準 legal-info、上流追従を維持する。
+- 公開チェックは対象の official Nerves release と同じ範囲を基本とし、上流で要求されていない包括的な法務審査や一律の追加 source asset を独自に必須化しない。
 - release-review は asset の取得・整合性検証と標準資料の表示に限定する。独自の license 判定・source collector は維持しない。
-- 配布者としての対応ソース・ライセンス通知・再配布条件の確認は省略しない。上流の固定版資料と標準機能を活用し、不足を必要に応じて手動補完する。特に fork 固有のメディア関連追加と依存関係を重点確認する。
-- 配布条件が未解決なら draft を維持する。上流準拠は法的適合の証明ではない。
+- 標準 legal-info と REUSE を確認し、fork 固有の package 変更に関係する明示的な再配布制限や必須 notice がある場合に対処する。legal-info の一般的な不足警告だけでは公開を止めない。
+- 上流準拠や公開済み upstream artifact は適合性を保証するものではないが、具体的な反証がなければ official Nerves の標準 release 手順に従う。
 - 新規の補助ツールは標準機能では解決できない具体的な必要性と保守コストを確認して導入する。
 
 ## 結果
 
-手順の入口を release-review に統一する。既存の調査資料と Git 履歴を保持し、公開前チェックは [license-compliance.md](../license-compliance.md) にまとめる。標準機能で不足する対応ソースや通知の配布方法は引き続き確認する。
+手順の入口を release-review に統一する。既存の調査資料と Git 履歴を保持し、公開前チェックは [license-compliance.md](../license-compliance.md) にまとめる。release-review は official Nerves release practice に沿った確認を支援し、独自の公開停止条件を増やさない。

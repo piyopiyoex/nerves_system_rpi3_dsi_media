@@ -80,7 +80,7 @@ Host の native test suite は 68 passed、4 excluded（`:framebuffer` / `:targe
 
 OTA は inactive partition B に成功し、起動後に同じ firmware UUID、OTP 29、Elixir 1.20.3 を確認した。`/dev/fb0` は 800×480、16 bpp、stride 1600 bytes。FFmpeg fbdev は `rgb565le` として認識した。MovingIcons の framebuffer capture では黒背景と彩度のある赤・黄・青のアイコンを確認し、利用者も実機画面上で色が正常と確認した。capture は `_build/downstream-validation/captures/moving-icons-rgb565-colorfix-662236c9.png` に保存した（SHA256 `54e2be42fda83740c2eae9f78721674727b9de742cb0700e1fbcd80cb107539d`）。
 
-この検証は LovyanGFX のローカル未コミット修正を含む firmware で行った。RTSP の実映像表示は未確認。
+最初の framebuffer capture と firmware 検証は LovyanGFX のローカル修正を含むソースで行った。その修正は LovyanGFX Elixir の PR #28（commit `dc0a626`）として merge され、issue #27 は解決済みとなった。ユーザーは `v0.2.0` を公開し、同リリースには RGB565 framebuffer の色修正が含まれる。後続の実機確認でも、ユーザーが公式 DSI display 上のアイコン色を正常と確認した。Nerves System の変更は不要だった。RTSP の実映像表示は未確認。
 
 ## メディア確認
 

@@ -195,7 +195,7 @@ just release-check
 just release-github
 ```
 
-release-check は対象 commit の保守ブランチ push CI 成功を必須とする。release-github は確認後に注釈付きタグを push するだけで、タグ CI が draft を生成する。CI の成功だけで公開しない。`just release-status` と `just release-review` で draft の asset を取得・検証し、確認用レポートを作成する。既に取得済みの asset の検査には `just release-verify [保存先]` を使用する。draft の asset と checksum、実機結果、対応ソース・ライセンスの確認を [配布手順](system-release.md) に従って行い、maintainer が公開する。
+release-check は対象 commit の保守ブランチ push CI 成功を必須とする。release-github は確認後に注釈付きタグを push するだけで、タグ CI が draft を生成する。CI の成功だけで自動公開はしない。`just release-status` と `just release-review` で draft の asset と checksum を確認し、標準 legal-info の警告や fork 固有の設定差分を記録する。既に取得済みの asset の検査には `just release-verify [保存先]` を使用する。下流・実機の確認範囲と未実施項目を記録し、[配布手順](system-release.md) に沿って maintainer が公開する。上流で必須とされていない包括的な source/license 審査や追加 asset を一律に要求しない。
 
 新系列への切替が完了したら、GitHub の default branch、README の CI badge、下流アプリの参照、Dependabot の対象を必要に応じ更新する。古い保守ブランチは残す。
 
