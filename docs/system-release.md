@@ -73,7 +73,7 @@ Linux の build workspace は `_build`、大きなレビュー資料は `deploy/
 
 1. VERSION の上流 major.minor に対応する保守ブランチ（例: `v2.2`）への PR で CI の source package、Buildroot、lint、portable artifact、legal-info の結果を確認する。
 2. 保守ブランチへの push CI が成功した commit に、`VERSION` と `CHANGELOG.md` の版に対応する `v2.2.5-dsi-media.0` のようなタグを作成する。
-3. タグ push の CI は REUSE、タグの保守ブランチへの到達可能性、同じ実行で生成した portable archive と SHA256SUMS、Buildroot legal-info と legal-info.SHA256SUMS を検証して draft GitHub Release を作成する。自動公開しない。タグはマージ済みの対象 commit に付与する。
+3. タグ push の CI は REUSE、タグの保守ブランチへの到達可能性、同じ実行で生成した portable archive と SHA256SUMS、Buildroot legal-info と legal-info.SHA256SUMS を検証して GitHub の通常 release として draft を作成する。GitHub の prerelease flag は設定しない。自動公開しない。タグはマージ済みの対象 commit に付与する。
 4. draft の legal-info と manifest を確認し、fork 固有の変更に関係する警告・license notice を記録する。legal-info の不足警告だけで追加 source asset を要求せず、official Nerves release と同じ標準資産・配布手順を使う。具体的に適用される配布制限や必須条件が確認された場合は該当箇所を解決する。各 asset は 2 GiB 未満であること。
 5. portable archive をアプリの新規 cache から取得して firmware を構築する。利用可能な hardware で起動と対象機能を確認し、未実施の実機項目は release note または worklog に明記する。draft archive を試す場合はローカル展開して `NERVES_SYSTEM` を設定するか、Nerves artifact cache に正しい名前で配置する。
 6. CI、checksum、下流検証、未確認項目を記録し、maintainer が draft を手動公開する。公開後、新規環境で自動取得を確認する。

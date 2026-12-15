@@ -38,3 +38,7 @@ FFmpeg、GStreamer と追加 plugin の対象 asset について、個別の lic
 利用者の指示により両 draft Release を公開した。公開直前に asset の一覧と 2 GiB 未満であることを確認し、GitHub API で両方の `draft=false` を再取得して確認した。official [Pi 3 v2.2.5 release](https://github.com/nerves-project/nerves_system_rpi3/releases/tag/v2.2.5) と [Pi 4 v2.2.5 release](https://github.com/nerves-project/nerves_system_rpi4/releases/tag/v2.2.5) は portable artifact と `checksum.exs` を配布している。official [package configuration](https://github.com/nerves-project/nerves_system_rpi3/blob/v2.2.5/mix.exs) は `source all legal-info` を実行し、CI で Buildroot source dependency を download site に保存する。
 
 この比較を踏まえ、本 fork も official Nerves の標準 release practice に揃える。Buildroot legal-info の一般的な不足 warning や toolchain source の個別収集だけを理由に、上流より厳しい包括的な公開停止条件を追加しない。REUSE、CI、artifact checksum、標準 legal-info、下流検証と未確認事項の記録は維持する。具体的に適用される再配布禁止や必須通知が特定された場合は、その条件に対処する。Pi 4 の実機確認を省略したことは合意済みの制約として公開記録に残す。
+
+## GitHub release の種別
+
+2026-12-16 に、今後作成する custom release が GitHub 上で通常 release になるよう両機種のタグ CI を変更する。draft のまま手動確認する流れは維持し、`gh release create` から `--prerelease` を外す。既に公開済みの `v2.2.5-dsi-media.0` は変更しない。
