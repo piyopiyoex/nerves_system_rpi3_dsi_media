@@ -40,7 +40,9 @@ KMS overlay 適用後の確認結果:
 - `SampleApp.visual_check/1` で rotation 0〜7、sprite color depth 1/2/4/8/16/24 bit、transform の各ページを実行し、全て `:ok` を返した。
 - `SampleApp.tap(560, 430)` で MovingIcons に切り替え、`SampleApp.tap(400, 240)` で BasicOps に戻るアプリ側 handler は `:ok` を返した。これは IEx からの擬似 tap で、touchscreen の物理 event 確認ではない。
 
-framebuffer capture には期待する画像が描画されている。LCD panel 自体の点灯を直接目視した確認と、実際のタッチ操作による event 確認は未実施。connector の接続・mode、backlight、input device の検出は、タッチ操作を確認した結果とは区別する。
+2026-12-15 の追加報告では、公式 DSI display の実画面で表示・物理タッチによる画面切り替え・MovingIcons のアニメーションを確認した。MovingIcons のアイコンは「白っぽく見える」との観察があり、色が正しいかは未確定。既存の framebuffer capture は BasicOps の画面で、色パレットは鮮明に写っているが、MovingIcons の画面やパネルの色味を確認する資料ではない。MovingIcons の実画面 capture を得るまで色の見え方は調査中として扱う。
+
+framebuffer capture では描画内容を確認し、追加の実機報告では LCD panel の表示と物理タッチ操作を確認した。connector の接続・mode、backlight、input device の検出は、それぞれ別の低レベル状態確認として記録する。MovingIcons アイコンの白っぽい見え方と色の正否は未解決。
 
 ## メディア確認
 
