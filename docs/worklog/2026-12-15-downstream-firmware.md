@@ -40,9 +40,37 @@ KMS overlay 適用後の確認結果:
 - `SampleApp.visual_check/1` で rotation 0〜7、sprite color depth 1/2/4/8/16/24 bit、transform の各ページを実行し、全て `:ok` を返した。
 - `SampleApp.tap(560, 430)` で MovingIcons に切り替え、`SampleApp.tap(400, 240)` で BasicOps に戻るアプリ側 handler は `:ok` を返した。これは IEx からの擬似 tap で、touchscreen の物理 event 確認ではない。
 
-2026-12-15 の追加報告では、公式 DSI display の実画面で表示・物理タッチによる画面切り替え・MovingIcons のアニメーションを確認した。MovingIcons のアイコンは「白っぽく見える」との観察があり、色が正しいかは未確定。既存の framebuffer capture は BasicOps の画面で、色パレットは鮮明に写っているが、MovingIcons の画面やパネルの色味を確認する資料ではない。MovingIcons の実画面 capture を得るまで色の見え方は調査中として扱う。
+2026-12-15 の追加報告では、公式 DSI display の実画面で表示・物理タッチによる画面切り替え・MovingIcons のアニメーションを確認した。後続の framebuffer capture でも MovingIcons のアイコン色の崩れを確認したため、撮影時の映り込みだけでは説明できない。BasicOps capture の色パレットは同じ firmware で正常に見える。
 
-framebuffer capture では描画内容を確認し、追加の実機報告では LCD panel の表示と物理タッチ操作を確認した。connector の接続・mode、backlight、input device の検出は、それぞれ別の低レベル状態確認として記録する。MovingIcons アイコンの白っぽい見え方と色の正否は未解決。
+connector の接続・mode、backlight、input device の検出は、それぞれ別の低レベル状態確認として記録する。MovingIcons 色異常の旧 system との比較は次節に記録した。
+
+## MovingIcons の色異常と system 比較
+
+同一の LovyanGFX Elixir commit `4ba11e462e645a6eb258d8db36e1179f1cfba105`、同一の `sample_app` 0.1.0、同一の Raspberry Pi 3 で、公開済み `v2.1.0-dsi-media.0` portable artifact と今回の `v2.2.5-dsi-media.0` artifact を切り替えて比較した。アプリの元 checkout は変更せず、一時 build copy のみを使った。firmware 更新は A/B partition を経由し、比較後に v2.2.5 firmware へ戻した。
+
+| 実機条件 | `v2.1.0-dsi-media.0` | `v2.2.5-dsi-media.0` |
+| --- | --- | --- |
+| Firmware UUID | `570c1bbc-6d47-5098-ef0d-72e631324497` | `c34bdabe-84c0-5617-fcf5-51f13d76ac0b` |
+| Nerves framework | `1.15.2` | `1.15.2` |
+| Nerves System / Buildroot | `2.1.0-dsi-media.0` / `1.34.0`, Buildroot `2026.05` | `2.2.5-dsi-media.0` / `1.35.5`, Buildroot `2026.08.2` |
+| Linux kernel | 同一比較時に未記録 | `6.18.65` |
+| `/dev/fb0` | 32 bpp、stride 3200 bytes、FFmpeg `bgra` | 16 bpp、stride 1600 bytes、FFmpeg `rgb565le` |
+| BasicOps framebuffer capture | RGB palette、sprite、図形、文字が正常 | RGB palette、sprite、図形、文字が正常 |
+| MovingIcons framebuffer capture | 黒背景と青・黄・赤のアイコンを確認 | 黒背景だが、アイコン色が崩れて白っぽく見える |
+| MovingIcons 実画面 | 利用者が色を正常と確認 | 利用者が色が白っぽく戻ったと確認 |
+
+capture は Pi 上の FFmpeg `fbdev` input で取得した 800×480 PNG。保存先は Git 管理外の `_build/downstream-validation/captures/`。
+
+| Capture | SHA256 |
+| --- | --- |
+| `moving-icons-v2.1.0.png` | `b883829ebfbef2c1c2433375a65efd659e1266832a0d9a72edbee5d0bb2aebf8` |
+| `basic-ops-v2.1.0.png` | `4098b00356e96fa03cfa5fe51b0af524620310fbeac3694abf427791249620cf` |
+| `moving-icons-v2.2.5.png` | `ef4c0647864c35848fd094a21e13257ef4fd67b230b7bbd0987182631e6eae88` |
+| `basic-ops-v2.2.5.png` | `b41c45cc3d5c885986debe4d540b5a5dd3edf7a105337c0c1d7338032e3f7257` |
+
+比較で再現した差は framebuffer image に含まれ、同一 app code でも旧版では正常、新版では異常となる。System 更新で framebuffer が 32-bit BGRA から 16-bit RGB565 に変わり、MovingIcons は LovyanGFX の 32-bit BGRA 専用 blit 条件を満たさず `pushSprite` fallback を使う。過去の LovyanGFX 調査記録でもこの fallback は未検証だった。従って原因は新 system の framebuffer format 変更が trigger となり、MovingIcons の fallback 経路に現れる system/app の互換性問題と判断する。BasicOps が同じ framebuffer で正常なため、framebuffer 全体の channel 順序異常とは考えにくい。RGB565 の fallback 内でどの変換段階が色を崩すかは LovyanGFX 側の追加調査が必要。
+
+比較用の old firmware は UUID `570c1bbc-6d47-5098-ef0d-72e631324497`、SHA256 `62aacc4cb708ebb88e08a36fe5ee5f7b7df69c2db164256411c1b40b8e68fe21`。検証後、Pi は UUID `c34bdabe-84c0-5617-fcf5-51f13d76ac0b`、v2.2.5 system、16 bpp framebuffer に戻した。Nerves System / LovyanGFX の実装変更は行っていない。色問題の修正、回帰検査、RTSP 表示は未完了。
 
 ## メディア確認
 
