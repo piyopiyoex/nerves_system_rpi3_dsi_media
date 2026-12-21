@@ -1,28 +1,32 @@
-# ローカルの増分ビルド
+# ローカルシステムでアプリを試す
 
-カーネル、Buildroot パッケージ、rootfs を編集しながら Raspberry Pi 3 向けの firmware を試す手順です。システムの構築結果を再利用して、同じ作業ツリーで次の変更を試せます。配布用のビルドは[システムの構築とリリース](system-release.md)を参照してください。
+このリポジトリの変更を入れたシステムで、Nerves アプリの firmware を作れます。
 
-## システムを構築して firmware を作る
+## まず試す
 
-x86_64 または AArch64 の Linux で、通常の Nerves 開発環境、Buildroot のホストツール、Git、just、util-linux の `flock` を用意します。システムとアプリが使う Erlang/OTP のメジャー版をそろえてください。Mix が PATH にない場合は mise を使います。
+Linux の開発環境に Nerves、Buildroot の必要なツール、Git、just を用意します。アプリの依存関係も取得しておきます。システムとアプリが使う Erlang/OTP のメジャー版は同じにしてください。
 
-アプリの依存関係を取得済みなら、このリポジトリから実行します。
+システムのリポジトリから、アプリの場所を指定して実行します。
 
 ```sh
 just local /path/to/app
 ```
 
-この shortcut はローカルシステムを構築し、アプリが選択した system を表示してから firmware を生成します。個別に繰り返す場合は `just local-build` でシステムを構築し、`just local-mix /path/to/app firmware` でアプリをビルドします。
+初回はシステム全体を構築します。次からは前回の結果を使って更新します。最後に `nerves.info` でローカルシステムを選んだことを表示し、firmware を作ります。
 
-初回は `mix.exs` が指定する `nerves_system_br` を取得し、システム全体を構築します。以降は同じコマンドで現在の作業ツリーをビルドします。コミット前の変更も反映されます。並列数の既定値は `nproc` です。メモリ使用量を抑えるには `NERVES_SYSTEMS_JOBS=4 just local-build` のように指定します。
+アプリの依存関係がまだない場合は、先に取得します。
 
-アプリでは通常のシステム依存を使います。上の `nerves.info` で `NERVES_SYSTEM` がローカルの出力先を指していることを確認します。依存が未取得の場合は `just local-mix /path/to/app deps.get` を先に実行してください。Mix の引数を省略すると `firmware` を実行します。ローカルの環境と `MIX_TARGET=rpi3` はコマンド内で設定され、アプリ側の Mix 出力は既定で `_build/local-system` に入ります。
+```sh
+just local-mix /path/to/app deps.get
+```
 
-## 変更に応じて再構築する
+## 作業を続ける
 
-- rootfs overlay のファイルを追加・編集した場合は `just local-build` を再実行します。削除や改名では以前のファイルが `target/` に残るため、対象ファイルを `target/` からも削除するか、フルビルドします。
-- カーネルの設定やパッチを変更した場合は、以下のように `linux-dirclean` を実行してから `just local-build` を実行します。他のパッケージには対応する `<package>-dirclean` を使えます。
-- ツールチェーン、パッケージの依存関係、イメージに含めるパッケージを変更した場合は、`make clean` の後に `just local-build` でフルビルドします。アプリのネイティブ依存も作り直す必要がある場合は、`just local-mix /path/to/app deps.clean --all --build` の後に firmware を再生成します。
+システムだけを再ビルドするときは `just local-build`、アプリだけを再ビルドするときは `just local-mix /path/to/app firmware` を使います。アプリで任意の Mix コマンドを実行するときも `local-mix` を使えます。
+
+rootfs overlay の追加や編集は `just local-build` に反映されます。ファイルを削除または改名したときは Buildroot の `target/` に古いコピーが残ることがあるため、そこからも削除するか、ビルド出力を作り直してください。
+
+カーネルや Buildroot package を編集した場合、対象を一度消してから再ビルドすると変更を反映できます。
 
 ```sh
 output="${NERVES_SYSTEMS_DIR:-$HOME/nerves_systems}/o/rpi3_dsi_media"
@@ -30,16 +34,11 @@ make -C "$output" linux-dirclean
 just local-build
 ```
 
-`make` を直接操作するときは同じ出力を使う `just local-build` や `just local-mix` の完了を待ちます。
+## ビルド出力
 
-## 出力先
-
-既定の出力先は `$HOME/nerves_systems/o/rpi3_dsi_media` です。既存の `nerves_systems` checkout があれば、その中のビルド環境を再利用できます。別の作業ツリーや異なる `nerves_system_br` の版で試す場合は、同じ `NERVES_SYSTEMS_DIR` を両方のコマンドに指定します。
+出力先は `$HOME/nerves_systems/o/rpi3_dsi_media` です。別の場所を使う場合は、両方のコマンドに同じ `NERVES_SYSTEMS_DIR` を設定します。
 
 ```sh
-export NERVES_SYSTEMS_DIR="$HOME/nerves_systems-rpi3-test"
-just local-build
-just local-mix /path/to/app firmware
+NERVES_SYSTEMS_DIR="$HOME/nerves_systems-rpi3-test" just local-build
+NERVES_SYSTEMS_DIR="$HOME/nerves_systems-rpi3-test" just local-mix /path/to/app firmware
 ```
-
-初回ビルドのディスク使用量や実機での確認結果は[作業記録](worklog/2026-12-16-local-build-poc.md)を参照してください。
