@@ -6,8 +6,6 @@ set positional-arguments
 
 system_app := `sed -n 's/^  @app :\([a-z0-9_]*\)$/\1/p' mix.exs`
 bootstrap_version := "1.17.4"
-local_system_name := "rpi3_dsi_media"
-local_target := "rpi3"
 
 # 開発コマンドを一覧表示する。
 @default:
@@ -110,24 +108,13 @@ local_target := "rpi3"
 @clean:
     env -u MIX_TARGET MIX_ENV=dev mix nerves.artifact.clean "{{system_app}}"
 
-# ローカル Buildroot 開発用 task。公開用 build の経路は変更しない。
-@local-setup:
-    bash tools/local_build.sh setup
-
-@local-info:
-    bash tools/local_build.sh info
-
+# この作業ツリーからローカルの Buildroot システムを増分ビルドする。
 @local-build:
     bash tools/local_build.sh build
 
-@local-shell:
-    bash tools/local_build.sh shell
-
-@local-env:
-    bash tools/local_build.sh env
-
-@local-clean:
-    bash tools/local_build.sh clean
+# ローカルシステムを使い、指定したアプリのディレクトリで Mix を実行する。
+@local-mix app *args:
+    bash tools/local_build.sh mix "$@"
 
 # リリース補助の構文と動作を検証する（実際のタグや Release は作成しない）。
 @check-release:

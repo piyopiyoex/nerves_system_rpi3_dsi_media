@@ -16,7 +16,7 @@ DSI 表示装置の利用、Scenic による画面描画、RTSP カメラ映像�
 
 開発する場合は Nerves 開発環境、Docker または Podman、just を準備し、`just info`、`just setup`、`just check` を実行します。システムの構築と portable artifact の作成は `just build`、`just lint`、`just artifact` で行います。対応ソースの確認資料はシステム構築時に生成し、`just legal-info` で収集します。
 
-Buildroot を使ったローカルの増分ビルドについては [`nerves_systems` ローカルビルドガイド](docs/local-build.md) を参照してください。この方法は任意の開発用経路であり、既存の CI/CD やリリース手順は変わりません。
+カーネルや rootfs を編集しながら実機向けの firmware を試すときは、[ローカルの増分ビルド](docs/local-build.md)を利用できます。
 
 配布時はマージ済みの保守ブランチ（例: `v2.2`）で CI が成功した後に `just release-notes`、`just release-check`、`just release-github` を使用します。タグ push 後の CI が draft GitHub Release を準備します。
 
