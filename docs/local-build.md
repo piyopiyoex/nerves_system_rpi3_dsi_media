@@ -6,13 +6,13 @@
 
 x86_64 または AArch64 の Linux で、通常の Nerves 開発環境、Buildroot のホストツール、Git、just、util-linux の `flock` を用意します。システムとアプリが使う Erlang/OTP のメジャー版をそろえてください。Mix が PATH にない場合は mise を使います。
 
-このリポジトリから実行します。
+アプリの依存関係を取得済みなら、このリポジトリから実行します。
 
 ```sh
-just local-build
-just local-mix /path/to/app nerves.info
-just local-mix /path/to/app firmware
+just local /path/to/app
 ```
+
+この shortcut はローカルシステムを構築し、アプリが選択した system を表示してから firmware を生成します。個別に繰り返す場合は `just local-build` でシステムを構築し、`just local-mix /path/to/app firmware` でアプリをビルドします。
 
 初回は `mix.exs` が指定する `nerves_system_br` を取得し、システム全体を構築します。以降は同じコマンドで現在の作業ツリーをビルドします。コミット前の変更も反映されます。並列数の既定値は `nproc` です。メモリ使用量を抑えるには `NERVES_SYSTEMS_JOBS=4 just local-build` のように指定します。
 

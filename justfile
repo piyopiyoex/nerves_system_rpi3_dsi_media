@@ -108,6 +108,12 @@ bootstrap_version := "1.17.4"
 @clean:
     env -u MIX_TARGET MIX_ENV=dev mix nerves.artifact.clean "{{system_app}}"
 
+# ローカルシステムを構築し、アプリの firmware を生成する。
+@local app:
+    just local-build
+    just local-mix "{{app}}" nerves.info
+    just local-mix "{{app}}" firmware
+
 # この作業ツリーからローカルの Buildroot システムを増分ビルドする。
 @local-build:
     bash tools/local_build.sh build
